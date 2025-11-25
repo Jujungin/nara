@@ -3,8 +3,10 @@ package com.narajangteo.dashboard.controller;
 import com.narajangteo.dashboard.model.Notice;
 import com.narajangteo.dashboard.service.DashboardService;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Scanner;
+import java.lang.Throwable;
 
 public class DashboardController {
     private final DashboardService service;
@@ -28,25 +30,24 @@ public class DashboardController {
 
             String input = scanner.nextLine();
 
-            switch (input) {
+            switch(input) {
                 case "1":
-                    printNotices(service.getAllNotices());
+                    try {
+                        printNotices(service.getAllNotices());
+                    } catch (IOException | InterruptedException e) {
+                        System.out.println("데이터를 가져오는 중 오류가 발생했습니다.");
+                        e.printStackTrace();
+                    }
                     break;
                 case "2":
                     System.out.print("검색 키워드 입력: ");
                     String keyword = scanner.nextLine();
-                    printNotices(service.searchByTitle(keyword));
-                    break;
-                case "3":
-                    System.out.print("발주기관 입력: ");
-                    String agency = scanner.nextLine();
-                    printNotices(service.filterByAgency(agency));
-                    break;
-                case "4":
-                    printNotices(service.sortByBudgetAsc());
-                    break;
-                case "5":
-                    printNotices(service.sortByBudgetDesc());
+                    try {
+                        printNotices(service.searchByTitle(keyword));
+                    } catch (IOException | InterruptedException e) {
+                        System.out.println("검색 중 오류가 발생했습니다.");
+                        e.printStackTrace();
+                    }
                     break;
                 case "0":
                     System.out.println("프로그램 종료");

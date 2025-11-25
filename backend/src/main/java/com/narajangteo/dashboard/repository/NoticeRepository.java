@@ -1,12 +1,22 @@
 package com.narajangteo.dashboard.repository;
 
 import com.narajangteo.dashboard.model.Notice;
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 public class NoticeRepository {
-
+    /*
+    //테스트 용
     private final List<Notice> notices = new ArrayList<>();
 
     public NoticeRepository() {
@@ -31,5 +41,45 @@ public class NoticeRepository {
                 .filter(n -> n.getId().equals(id))
                 .findFirst()
                 .orElse(null);
+    }
+    */
+
+    private final String apiUrl = "https://api.odcloud.kr/api/ntis/NoticeList"; // 예시 URL
+    private final String apiKey = System.getenv("G2B_API_KEY"); // 환경변수에서 가져오기
+    private final Gson gson = new Gson();
+
+    public List<Notice> findAll() throws IOException, InterruptedException {
+        if(apiKey == null || apiKey.isEmpty()) {
+            throw new RuntimeException("G2B_API_KEY 환경변수가 설정되지 않았습니다.");
+        }
+
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(apiUrl + "?page=1&perPage=10&serviceKey=" + apiKey))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        List<Notice> notices = new ArrayList<>();
+        JsonObject jsonResponse = gson.fromJson(response.body(), JsonObject.class);
+
+        // API 구조에 맞게 파싱 (예: response -> data 배열)
+        JsonArray dataArray = jsonResponse.getAsJsonArray("data");
+        for(int i=0; i<dataArray.size(); i++){
+            JsonObject item = dataArray.get(i).getAsJsonObject();
+
+            Long id = item.get("noticeNo").getAsLong(); // API 필드 예시
+            String title = item.get("noticeTitle").getAsString();
+            String agency = item.get("agencyName").getAsString();
+            LocalDate openDate = LocalDate.parse(item.get("openDate").getAsString());
+            LocalDate deadline = LocalDate.parse(item.get("closeDate").getAsString());
+            int budget = item.get("budget").getAsInt();
+
+            Notice notice = new Notice(id, title, agency, openDate, deadline, budget);
+            notices.add(notice);
+        }
+
+        return notices;
     }
 }
